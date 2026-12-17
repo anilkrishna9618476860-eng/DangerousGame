@@ -13,10 +13,6 @@ import GoogleFormGate from './components/GoogleFormGate';
 import StartingRegistrationPage from './components/StartingRegistrationPage';
 import { buildChallenges, TOTAL_BRIDGE_ROWS } from './data/challenges';
 import { soundEngine } from './utils/sound';
-import {
-  readStoredRegistrationSession,
-  verifyStoredRegistrationSession,
-} from './utils/registrationVerification';
 
 const TOTAL_ROWS = TOTAL_BRIDGE_ROWS;
 const INITIAL_LIVES = 3;
@@ -30,18 +26,10 @@ function formatTimer(totalSeconds) {
 }
 
 export default function App() {
-  const [verifiedSession, setVerifiedSession] = useState(null);
-  const [isCheckingSavedSession, setIsCheckingSavedSession] = useState(() =>
-    Boolean(readStoredRegistrationSession())
-  );
+  const [hasRegisteredParticipant, setHasRegisteredParticipant] = useState(false);
   const [hasSubmittedWinnerForm, setHasSubmittedWinnerForm] = useState(false);
   const [activePage, setActivePage] = useState('home'); // 'home' | 'how-to-play' | 'about' | 'game'
   const [isMuted, setIsMuted] = useState(false);
-  const hasRegisteredParticipant = Boolean(
-    verifiedSession &&
-      verifiedSession.verificationToken &&
-      verifiedSession.clientSessionId
-  );
 
   // Game state
   const [challenges, setChallenges] = useState(() => buildChallenges());
@@ -70,53 +58,6 @@ export default function App() {
   }, []);
 
   useEffect(() => clearGameTimers, [clearGameTimers]);
-
-  // Re-verify any saved session token against the backend on load/refresh (never trust client storage alone)
-  useEffect(() => {
-    if (!isCheckingSavedSession) return undefined;
-    let cancelled = false;
-
-    verifyStoredRegistrationSession().then((result) => {
-      if (cancelled) return;
-      if (result.verified && result.session) {
-        setVerifiedSession(result.session);
-      } else {
-        setVerifiedSession(null);
-        setActivePage('home');
-      }
-      setIsCheckingSavedSession(false);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isCheckingSavedSession]);
-
-  // Block direct game URLs, hashes, query params, and back/forward navigation while unverified
-  useEffect(() => {
-    if (hasRegisteredParticipant) return undefined;
-
-    const basePath = import.meta.env.BASE_URL || '/';
-    const enforceLockedRoute = () => {
-      setActivePage('home');
-      if (
-        window.location.pathname !== basePath ||
-        window.location.search ||
-        window.location.hash
-      ) {
-        window.history.replaceState(null, '', basePath);
-      }
-    };
-
-    enforceLockedRoute();
-    window.addEventListener('popstate', enforceLockedRoute);
-    window.addEventListener('hashchange', enforceLockedRoute);
-
-    return () => {
-      window.removeEventListener('popstate', enforceLockedRoute);
-      window.removeEventListener('hashchange', enforceLockedRoute);
-    };
-  }, [hasRegisteredParticipant]);
 
   const handleToggleMute = () => {
     soundEngine.playClick();
@@ -451,10 +392,8 @@ export default function App() {
   if (!hasRegisteredParticipant) {
     return (
       <StartingRegistrationPage
-        isCheckingSavedSession={isCheckingSavedSession}
-        onVerified={(session) => {
-          setVerifiedSession(session);
-          setActivePage('home');
+        onEnterGame={() => {
+          setHasRegisteredParticipant(true);
         }}
       />
     );
