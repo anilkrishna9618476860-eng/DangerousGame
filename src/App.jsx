@@ -15,7 +15,7 @@ import { buildChallenges, TOTAL_BRIDGE_ROWS } from './data/challenges';
 import { soundEngine } from './utils/sound';
 
 const TOTAL_ROWS = TOTAL_BRIDGE_ROWS;
-const INITIAL_LIVES = 3;
+const INITIAL_LIVES = 1;
 const INITIAL_TIME_SECONDS = 45 * 60;
 
 function formatTimer(totalSeconds) {
@@ -46,6 +46,7 @@ export default function App() {
   const [gameOverReason, setGameOverReason] = useState('lives'); // 'lives' | 'timeout' | 'exit'
   const [activeExitWarning, setActiveExitWarning] = useState(null); // null | 1 | 2
   const [feedbackDismissed, setFeedbackDismissed] = useState(false);
+  const [isEliminatedPermanently, setIsEliminatedPermanently] = useState(false);
   const gameTimersRef = useRef([]);
   const timeExpiredHandledRef = useRef(false);
   const exitCountRef = useRef(0);
@@ -127,6 +128,7 @@ export default function App() {
         const tElim = setTimeout(() => {
           soundEngine.playElimination();
           soundEngine.stopSuspenseBGM();
+          setIsEliminatedPermanently(true);
           setGameOverReason('exit');
           setGameStatus('eliminated');
           setIsTransitioning(false);
@@ -140,6 +142,10 @@ export default function App() {
   const handleNavigate = (page) => {
     if (!hasRegisteredParticipant) {
       setActivePage('home');
+      return;
+    }
+    if (isEliminatedPermanently || gameStatus === 'eliminated') {
+      setActivePage('game');
       return;
     }
     soundEngine.playClick();
@@ -163,6 +169,10 @@ export default function App() {
   const handleStartGame = () => {
     if (!hasRegisteredParticipant) {
       setActivePage('home');
+      return;
+    }
+    if (isEliminatedPermanently || gameStatus === 'eliminated') {
+      setActivePage('game');
       return;
     }
     soundEngine.playClick();
@@ -193,8 +203,6 @@ export default function App() {
 
       setIsTransitioning(true);
       const isSafe = activeChallenge.correctSide === side;
-      const prevPlayerRow = playerRow;
-      const prevPlayerSide = playerSide;
 
       setPlayerRow(rowIdx);
       setPlayerSide(side);
@@ -230,26 +238,17 @@ export default function App() {
         soundEngine.playGlassBreak();
         setBrokenPanels((prev) => ({ ...prev, [`${rowIdx}-${side}`]: true }));
         setIsFalling(true);
+        setLives(0);
+        setIsEliminatedPermanently(true);
 
-        if (lives > 0) {
-          setLives((prev) => Math.max(0, prev - 1));
-          const tRecover = setTimeout(() => {
-            setIsFalling(false);
-            setPlayerRow(prevPlayerRow);
-            setPlayerSide(prevPlayerSide);
-            setIsTransitioning(false);
-          }, 1050);
-          gameTimersRef.current.push(tRecover);
-        } else {
-          const tElim = setTimeout(() => {
-            soundEngine.playElimination();
-            soundEngine.stopSuspenseBGM();
-            setGameOverReason('lives');
-            setGameStatus('eliminated');
-            setIsTransitioning(false);
-          }, 1050);
-          gameTimersRef.current.push(tElim);
-        }
+        const tElim = setTimeout(() => {
+          soundEngine.playElimination();
+          soundEngine.stopSuspenseBGM();
+          setGameOverReason('lives');
+          setGameStatus('eliminated');
+          setIsTransitioning(false);
+        }, 1050);
+        gameTimersRef.current.push(tElim);
       }
     },
     [
@@ -262,9 +261,6 @@ export default function App() {
       currentRow,
       brokenPanels,
       challenges,
-      playerRow,
-      playerSide,
-      lives,
     ]
   );
 
@@ -350,6 +346,7 @@ export default function App() {
     const tTimeout = setTimeout(() => {
       soundEngine.playElimination();
       soundEngine.stopSuspenseBGM();
+      setIsEliminatedPermanently(true);
       setGameOverReason('timeout');
       setGameStatus('eliminated');
       setIsTransitioning(false);
@@ -538,13 +535,15 @@ export default function App() {
                   </span>
                 </div>
 
-                <button
-                  onClick={handleStartGame}
-                  title="Restart Game"
-                  className="p-2 rounded-full glass-panel text-white/75 hover:text-pink-300 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
+                {gameStatus === 'playing' && !isEliminatedPermanently && (
+                  <button
+                    onClick={handleStartGame}
+                    title="Restart Game"
+                    className="p-2 rounded-full glass-panel text-white/75 hover:text-pink-300 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -612,14 +611,12 @@ export default function App() {
           rowReached={currentRow}
           totalRows={TOTAL_ROWS}
           reason={gameOverReason}
-          onTryAgain={handleStartGame}
         />
       )}
 
-      {/* FRIENDLY GAME FEEDBACK POPUP (only on zero lives or timer expiry) */}
+      {/* PARTICIPANT FEEDBACK POPUP AFTER ELIMINATION */}
       {activePage === 'game' &&
         gameStatus === 'eliminated' &&
-        (gameOverReason === 'lives' || gameOverReason === 'timeout') &&
         !feedbackDismissed && (
           <GameFeedbackModal
             reason={gameOverReason}

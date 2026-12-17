@@ -1,7 +1,7 @@
 import React from 'react';
-import { RotateCcw, Skull, Clock } from 'lucide-react';
+import { Skull, Clock } from 'lucide-react';
 
-export default function GameOverModal({ rowReached, totalRows, reason = 'lives', onTryAgain }) {
+export default function GameOverModal({ rowReached, totalRows, reason = 'lives' }) {
   const isTimeout = reason === 'timeout';
   const isExitElimination = reason === 'exit';
 
@@ -24,23 +24,13 @@ export default function GameOverModal({ rowReached, totalRows, reason = 'lives',
             ? 'ELIMINATED! You left the game 3 times.'
             : isTimeout
               ? 'GAME OVER — TIME EXPIRED.'
-              : 'OUT OF LIVES. BETTER LUCK NEXT TIME.'}
+              : 'ELIMINATED — NO SECOND CHANCES.'}
         </p>
 
-        <div className="inline-block px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-tech tracking-widest text-white/60 mb-8">
+        <div className="inline-block px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-tech tracking-widest text-white/60">
           {isTimeout || isExitElimination
             ? `REACHED ROW ${rowReached + 1} OF ${totalRows}`
             : `FALLEN AT ROW ${rowReached + 1} OF ${totalRows}`}
-        </div>
-
-        <div>
-          <button
-            onClick={onTryAgain}
-            className="neon-btn inline-flex items-center gap-3 px-9 py-4 rounded-2xl font-display font-bold tracking-[0.2em] text-white text-sm sm:text-base cursor-pointer"
-          >
-            <RotateCcw className="w-5 h-5" />
-            TRY AGAIN
-          </button>
         </div>
       </div>
     </div>
