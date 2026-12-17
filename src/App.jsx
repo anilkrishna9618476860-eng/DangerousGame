@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, Heart, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Heart, Loader2, RotateCcw } from 'lucide-react';
 import GlassBridge3D from './components/GlassBridge3D';
 import Navbar from './components/Navbar';
 import HowToPlayPage from './components/HowToPlayPage';
@@ -12,6 +12,12 @@ import CodingChallengePanel from './components/CodingChallengePanel';
 import GoogleFormGate from './components/GoogleFormGate';
 import { buildChallenges, TOTAL_BRIDGE_ROWS } from './data/challenges';
 import { soundEngine } from './utils/sound';
+import {
+  LOCKED_REGISTRATION_MESSAGE,
+  STARTING_FORM_URL,
+  readStoredRegistrationSession,
+  verifyStoredRegistrationSession,
+} from './utils/registrationVerification';
 
 const TOTAL_ROWS = TOTAL_BRIDGE_ROWS;
 const INITIAL_LIVES = 3;
@@ -25,10 +31,20 @@ function formatTimer(totalSeconds) {
 }
 
 export default function App() {
-  const [hasRegisteredParticipant, setHasRegisteredParticipant] = useState(false);
+  const [verifiedSession, setVerifiedSession] = useState(null);
+  const [isCheckingSavedSession, setIsCheckingSavedSession] = useState(() =>
+    Boolean(readStoredRegistrationSession())
+  );
+  const [registrationError, setRegistrationError] = useState('');
   const [hasSubmittedWinnerForm, setHasSubmittedWinnerForm] = useState(false);
   const [activePage, setActivePage] = useState('home'); // 'home' | 'how-to-play' | 'about' | 'game'
   const [isMuted, setIsMuted] = useState(false);
+  const hasRegisteredParticipant = Boolean(
+    verifiedSession &&
+      verifiedSession.verificationToken &&
+      verifiedSession.email &&
+      verifiedSession.rollNumber
+  );
 
   // Game state
   const [challenges, setChallenges] = useState(() => buildChallenges());
@@ -57,6 +73,57 @@ export default function App() {
   }, []);
 
   useEffect(() => clearGameTimers, [clearGameTimers]);
+
+  // Re-verify any saved session token against the backend on load/refresh (never trust client storage alone)
+  useEffect(() => {
+    if (!isCheckingSavedSession) return undefined;
+    let cancelled = false;
+
+    verifyStoredRegistrationSession().then((result) => {
+      if (cancelled) return;
+      if (result.verified && result.session) {
+        setVerifiedSession(result.session);
+        setRegistrationError('');
+      } else {
+        setVerifiedSession(null);
+        setActivePage('home');
+        if (result.hasStoredSession) {
+          setRegistrationError(result.detail || '');
+        }
+      }
+      setIsCheckingSavedSession(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isCheckingSavedSession]);
+
+  // Block direct game URLs, hashes, query params, and back/forward navigation while unverified
+  useEffect(() => {
+    if (hasRegisteredParticipant) return undefined;
+
+    const basePath = import.meta.env.BASE_URL || '/';
+    const enforceLockedRoute = () => {
+      setActivePage('home');
+      if (
+        window.location.pathname !== basePath ||
+        window.location.search ||
+        window.location.hash
+      ) {
+        window.history.replaceState(null, '', basePath);
+      }
+    };
+
+    enforceLockedRoute();
+    window.addEventListener('popstate', enforceLockedRoute);
+    window.addEventListener('hashchange', enforceLockedRoute);
+
+    return () => {
+      window.removeEventListener('popstate', enforceLockedRoute);
+      window.removeEventListener('hashchange', enforceLockedRoute);
+    };
+  }, [hasRegisteredParticipant]);
 
   const handleToggleMute = () => {
     soundEngine.playClick();
@@ -137,6 +204,10 @@ export default function App() {
   );
 
   const handleNavigate = (page) => {
+    if (!hasRegisteredParticipant) {
+      setActivePage('home');
+      return;
+    }
     soundEngine.playClick();
     if (
       activePage === 'game' &&
@@ -156,6 +227,10 @@ export default function App() {
   };
 
   const handleStartGame = () => {
+    if (!hasRegisteredParticipant) {
+      setActivePage('home');
+      return;
+    }
     soundEngine.playClick();
     soundEngine.startSuspenseBGM();
     resetGame();
@@ -380,6 +455,22 @@ export default function App() {
     handleSelectPanel,
   ]);
 
+  if (isCheckingSavedSession) {
+    return (
+      <div className="relative w-full min-h-screen bg-[#050208] text-white overflow-x-hidden select-none flex items-center justify-center p-4">
+        <div className="glass-panel-strong rounded-3xl p-8 border border-pink-500/40 shadow-[0_0_70px_rgba(255,42,133,0.28)] max-w-md w-full text-center flex flex-col items-center gap-4">
+          <Loader2 className="w-9 h-9 text-pink-400 animate-spin" />
+          <h1 className="font-display font-black text-xl tracking-wider text-white neon-text-pink">
+            VERIFYING REGISTRATION
+          </h1>
+          <p className="font-tech text-sm text-pink-100/80 tracking-wide">
+            {LOCKED_REGISTRATION_MESSAGE}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!hasRegisteredParticipant) {
     return (
       <div className="relative w-full min-h-screen bg-[#050208] text-white overflow-x-hidden select-none">
@@ -387,11 +478,17 @@ export default function App() {
           badge="PARTICIPANT REGISTRATION"
           title="REGISTER TO ENTER"
           description="Complete and submit the participant registration form below before entering the Glass Bridge."
-          formUrl="https://docs.google.com/forms/d/1LDK1Zk-lkYK4_gMmjLO80-BAJWJhJWXHp-vHGA_q_vw/viewform"
+          formUrl={STARTING_FORM_URL}
           buttonText="ENTER THE GLASS BRIDGE"
+          requireVerification
+          initialError={registrationError}
           onConfirm={() => {
             soundEngine.playClick();
-            setHasRegisteredParticipant(true);
+          }}
+          onVerified={(session) => {
+            setVerifiedSession(session);
+            setRegistrationError('');
+            setActivePage('home');
           }}
         />
       </div>
