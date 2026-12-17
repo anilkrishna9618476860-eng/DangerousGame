@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, Heart, Loader2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Heart, RotateCcw } from 'lucide-react';
 import GlassBridge3D from './components/GlassBridge3D';
 import Navbar from './components/Navbar';
 import HowToPlayPage from './components/HowToPlayPage';
@@ -10,11 +10,10 @@ import ExitWarningModal from './components/ExitWarningModal';
 import GameFeedbackModal from './components/GameFeedbackModal';
 import CodingChallengePanel from './components/CodingChallengePanel';
 import GoogleFormGate from './components/GoogleFormGate';
+import StartingRegistrationPage from './components/StartingRegistrationPage';
 import { buildChallenges, TOTAL_BRIDGE_ROWS } from './data/challenges';
 import { soundEngine } from './utils/sound';
 import {
-  LOCKED_REGISTRATION_MESSAGE,
-  STARTING_FORM_URL,
   readStoredRegistrationSession,
   verifyStoredRegistrationSession,
 } from './utils/registrationVerification';
@@ -35,15 +34,13 @@ export default function App() {
   const [isCheckingSavedSession, setIsCheckingSavedSession] = useState(() =>
     Boolean(readStoredRegistrationSession())
   );
-  const [registrationError, setRegistrationError] = useState('');
   const [hasSubmittedWinnerForm, setHasSubmittedWinnerForm] = useState(false);
   const [activePage, setActivePage] = useState('home'); // 'home' | 'how-to-play' | 'about' | 'game'
   const [isMuted, setIsMuted] = useState(false);
   const hasRegisteredParticipant = Boolean(
     verifiedSession &&
       verifiedSession.verificationToken &&
-      verifiedSession.email &&
-      verifiedSession.rollNumber
+      verifiedSession.clientSessionId
   );
 
   // Game state
@@ -83,13 +80,9 @@ export default function App() {
       if (cancelled) return;
       if (result.verified && result.session) {
         setVerifiedSession(result.session);
-        setRegistrationError('');
       } else {
         setVerifiedSession(null);
         setActivePage('home');
-        if (result.hasStoredSession) {
-          setRegistrationError(result.detail || '');
-        }
       }
       setIsCheckingSavedSession(false);
     });
@@ -455,43 +448,15 @@ export default function App() {
     handleSelectPanel,
   ]);
 
-  if (isCheckingSavedSession) {
-    return (
-      <div className="relative w-full min-h-screen bg-[#050208] text-white overflow-x-hidden select-none flex items-center justify-center p-4">
-        <div className="glass-panel-strong rounded-3xl p-8 border border-pink-500/40 shadow-[0_0_70px_rgba(255,42,133,0.28)] max-w-md w-full text-center flex flex-col items-center gap-4">
-          <Loader2 className="w-9 h-9 text-pink-400 animate-spin" />
-          <h1 className="font-display font-black text-xl tracking-wider text-white neon-text-pink">
-            VERIFYING REGISTRATION
-          </h1>
-          <p className="font-tech text-sm text-pink-100/80 tracking-wide">
-            {LOCKED_REGISTRATION_MESSAGE}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   if (!hasRegisteredParticipant) {
     return (
-      <div className="relative w-full min-h-screen bg-[#050208] text-white overflow-x-hidden select-none">
-        <GoogleFormGate
-          badge="PARTICIPANT REGISTRATION"
-          title="REGISTER TO ENTER"
-          description="Complete and submit the participant registration form below before entering the Glass Bridge."
-          formUrl={STARTING_FORM_URL}
-          buttonText="ENTER THE GLASS BRIDGE"
-          requireVerification
-          initialError={registrationError}
-          onConfirm={() => {
-            soundEngine.playClick();
-          }}
-          onVerified={(session) => {
-            setVerifiedSession(session);
-            setRegistrationError('');
-            setActivePage('home');
-          }}
-        />
-      </div>
+      <StartingRegistrationPage
+        isCheckingSavedSession={isCheckingSavedSession}
+        onVerified={(session) => {
+          setVerifiedSession(session);
+          setActivePage('home');
+        }}
+      />
     );
   }
 
