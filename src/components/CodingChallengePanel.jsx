@@ -70,27 +70,15 @@ export default function CodingChallengePanel({ challenge, totalRows }) {
             </p>
           </div>
 
-          {/* Input & Sample Test Case */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-black/50 border border-pink-500/25 p-4">
-              <div className="flex items-center gap-2 font-tech font-bold tracking-[0.2em] text-xs text-pink-300 mb-2 uppercase">
-                <Terminal className="w-3.5 h-3.5" />
-                Input
-              </div>
-              <pre className="font-mono text-xs sm:text-sm text-pink-100 whitespace-pre-wrap leading-relaxed">
-                {challenge.inputDisplay}
-              </pre>
+          {/* Input */}
+          <div className="rounded-2xl bg-black/50 border border-pink-500/25 p-4">
+            <div className="flex items-center gap-2 font-tech font-bold tracking-[0.2em] text-xs text-pink-300 mb-2 uppercase">
+              <Terminal className="w-3.5 h-3.5" />
+              Input
             </div>
-
-            <div className="rounded-2xl bg-black/50 border border-pink-500/25 p-4">
-              <div className="flex items-center gap-2 font-tech font-bold tracking-[0.2em] text-xs text-pink-300 mb-2 uppercase">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Sample Test Case
-              </div>
-              <pre className="font-mono text-xs sm:text-sm text-white/80 whitespace-pre-wrap leading-relaxed">
-                {challenge.sampleTestCase}
-              </pre>
-            </div>
+            <pre className="font-mono text-xs sm:text-sm text-pink-100 whitespace-pre-wrap leading-relaxed">
+              {challenge.inputDisplay}
+            </pre>
           </div>
 
           {/* Supplied Program */}

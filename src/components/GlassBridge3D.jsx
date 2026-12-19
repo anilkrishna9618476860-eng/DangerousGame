@@ -9,6 +9,59 @@ const PANEL_WIDTH = 1.65;
 const PANEL_DEPTH = 2.15;
 const PANEL_HEIGHT = 0.1;
 const PANEL_OFFSET_X = 1.15;
+const TEXT_MAX_WIDTH = PANEL_WIDTH - 0.25;
+const TEXT_MAX_HEIGHT = PANEL_DEPTH - 0.3;
+const TEXT_LINE_HEIGHT = 1.2;
+const CHAR_WIDTH_RATIO = 0.62;
+
+function wrapPanelLabel(text) {
+  const str = String(text);
+  if (str.length <= 12) return str;
+
+  if (str.startsWith('[[') && str.endsWith(']]') && str.includes('],[')) {
+    return str.replaceAll('],[', '],\n[');
+  }
+
+  if (str.startsWith('[') && str.endsWith(']') && str.includes(',')) {
+    const parts = str.split(',');
+    const targetLineLen = Math.max(6, Math.ceil(str.length / 3));
+    const lines = [];
+    let current = '';
+
+    for (let i = 0; i < parts.length; i++) {
+      const piece = i < parts.length - 1 ? `${parts[i]},` : parts[i];
+      if (!current) {
+        current = piece;
+      } else if (current.length + piece.length <= targetLineLen) {
+        current += piece;
+      } else {
+        lines.push(current);
+        current = piece;
+      }
+    }
+    if (current) lines.push(current);
+    return lines.join('\n');
+  }
+
+  return str;
+}
+
+function getFittedPanelLabel(label, isLocked) {
+  if (!label) return null;
+  const maxFontSize = isLocked ? 0.22 : 0.42;
+  const formattedText = wrapPanelLabel(label);
+  const lines = formattedText.split('\n');
+  const maxLineLength = Math.max(...lines.map((line) => line.length), 1);
+
+  const widthLimit = TEXT_MAX_WIDTH / (maxLineLength * CHAR_WIDTH_RATIO);
+  const heightLimit = TEXT_MAX_HEIGHT / (lines.length * TEXT_LINE_HEIGHT * 1.05);
+  const fontSize = Math.max(0.09, Math.min(maxFontSize, widthLimit, heightLimit));
+
+  return {
+    text: formattedText,
+    fontSize,
+  };
+}
 
 // Shattered glass shards that fall when a fragile panel breaks
 function ShatteredShards({ position }) {
@@ -85,6 +138,10 @@ function GlassPanel({
 }) {
   const [hovered, setHovered] = useState(false);
   const meshRef = useRef();
+  const fittedLabel = useMemo(
+    () => getFittedPanelLabel(label, isLocked),
+    [label, isLocked]
+  );
 
   useFrame((state) => {
     if (!meshRef.current || isBroken) return;
@@ -164,18 +221,29 @@ function GlassPanel({
       </mesh>
 
       {/* Output / Status label directly ON the glass panel */}
-      {label && (
+      {fittedLabel && (
         <Text
           position={[0, PANEL_HEIGHT / 2 + 0.02, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={isLocked ? 0.22 : 0.42}
+          fontSize={fittedLabel.fontSize}
+          maxWidth={TEXT_MAX_WIDTH}
+          lineHeight={TEXT_LINE_HEIGHT}
+          textAlign="center"
+          overflowWrap="break-word"
+          whiteSpace="normal"
+          clipRect={[
+            -PANEL_WIDTH / 2 + 0.05,
+            -PANEL_DEPTH / 2 + 0.05,
+            PANEL_WIDTH / 2 - 0.05,
+            PANEL_DEPTH / 2 - 0.05,
+          ]}
           color={isLocked ? '#9d4edd' : '#ffffff'}
           anchorX="center"
           anchorY="middle"
-          outlineWidth={0.02}
+          outlineWidth={Math.min(0.02, fittedLabel.fontSize * 0.048)}
           outlineColor="#ff007f"
         >
-          {label}
+          {fittedLabel.text}
         </Text>
       )}
 
@@ -220,12 +288,14 @@ function PlayerAvatar({ targetPos, isFalling, hasWonAllRows, onLanded }) {
     const t = state.clock.elapsedTime;
 
     if (isFalling) {
-      wasFalling.current = true;
-      flightActive.current = false;
-      flightProgress.current = 0;
-      landedNotified.current = false;
-      currentPos.current.x = THREE.MathUtils.lerp(currentPos.current.x, targetPos[0], 0.22);
-      currentPos.current.z = THREE.MathUtils.lerp(currentPos.current.z, targetPos[2], 0.22);
+      if (!wasFalling.current) {
+        wasFalling.current = true;
+        flightActive.current = false;
+        flightProgress.current = 0;
+        landedNotified.current = false;
+        fallVelocity.current = 0;
+        currentPos.current.set(targetPos[0], targetPos[1], targetPos[2]);
+      }
       fallVelocity.current -= 18 * delta;
       currentPos.current.y += fallVelocity.current * delta;
       groupRef.current.position.copy(currentPos.current);
@@ -478,6 +548,8 @@ function BridgeScene({
         const challenge = challenges[rowIdx];
         const isLocked = mode === 'game' && challenge ? !challenge.unlocked : false;
         const isActiveRow = mode === 'game' && rowIdx === currentRow && !isFalling && !isLocked;
+        const showOptions =
+          mode === 'game' && Boolean(challenge) && !isLocked && !hasWonAllRows && rowIdx === currentRow;
         const leftBroken = brokenPanels[`${rowIdx}-left`] || false;
         const rightBroken = brokenPanels[`${rowIdx}-right`] || false;
         const leftSafe = revealedSafe[`${rowIdx}-left`] || false;
@@ -504,7 +576,7 @@ function BridgeScene({
               isLocked={isLocked}
               isBroken={leftBroken}
               isSafeRevealed={leftSafe}
-              label={mode === 'game' && challenge ? challenge.leftLabel : undefined}
+              label={showOptions ? challenge.leftLabel : undefined}
               onSelect={() => onSelectPanel && onSelectPanel(rowIdx, 'left')}
             />
             <GlassPanel
@@ -513,7 +585,7 @@ function BridgeScene({
               isLocked={isLocked}
               isBroken={rightBroken}
               isSafeRevealed={rightSafe}
-              label={mode === 'game' && challenge ? challenge.rightLabel : undefined}
+              label={showOptions ? challenge.rightLabel : undefined}
               onSelect={() => onSelectPanel && onSelectPanel(rowIdx, 'right')}
             />
           </group>

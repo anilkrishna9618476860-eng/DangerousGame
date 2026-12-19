@@ -2,140 +2,95 @@
 
 export const TOTAL_BRIDGE_ROWS = 10;
 
-export const CHALLENGE_01_PROGRAM_CODE = `function countTallestPanels(heights) {
-  const maxHeight = Math.max(...heights);
-  let count = 0;
-  for (const h of heights) {
-    if (h === maxHeight) {
-      count++;
+export const CHALLENGE_01_PROGRAM_CODE = `function caesarCipher(s, k) {
+  const shift = k % 26;
+  let result = '';
+  for (const ch of s) {
+    const code = ch.charCodeAt(0);
+    if (code >= 65 && code <= 90) {
+      result += String.fromCharCode(((code - 65 + shift) % 26) + 65);
+    } else if (code >= 97 && code <= 122) {
+      result += String.fromCharCode(((code - 97 + shift) % 26) + 97);
+    } else {
+      result += ch;
     }
   }
-  return count;
+  return result;
 }`;
 
-export function solveChallenge01(heights) {
-  if (!Array.isArray(heights) || heights.length === 0) return null;
-  const maxHeight = Math.max(...heights);
-  let count = 0;
-  for (const h of heights) {
-    if (h === maxHeight) {
-      count++;
+export function solveChallenge01(s, k) {
+  if (typeof s !== 'string' || typeof k !== 'number') return null;
+  const shift = ((k % 26) + 26) % 26;
+  let result = '';
+  for (const ch of s) {
+    const code = ch.charCodeAt(0);
+    if (code >= 65 && code <= 90) {
+      result += String.fromCharCode(((code - 65 + shift) % 26) + 65);
+    } else if (code >= 97 && code <= 122) {
+      result += String.fromCharCode(((code - 97 + shift) % 26) + 97);
+    } else {
+      result += ch;
     }
   }
-  return count;
+  return result;
 }
 
-export const CHALLENGE_02_PROGRAM_CODE = `function diagonalDifference(matrix) {
-  let primarySum = 0;
-  let secondarySum = 0;
-  const n = matrix.length;
-  for (let i = 0; i < n; i++) {
-    primarySum += matrix[i][i];
-    secondarySum += matrix[i][n - 1 - i];
-  }
-  return Math.abs(primarySum - secondarySum);
-}`;
-
-export function solveChallenge02(matrix) {
-  if (!Array.isArray(matrix) || matrix.length === 0) return null;
-  let primarySum = 0;
-  let secondarySum = 0;
-  const n = matrix.length;
-  for (let i = 0; i < n; i++) {
-    if (!Array.isArray(matrix[i]) || matrix[i].length !== n) return null;
-    primarySum += matrix[i][i];
-    secondarySum += matrix[i][n - 1 - i];
-  }
-  return Math.abs(primarySum - secondarySum);
-}
-
-export const CHALLENGE_03_PROGRAM_CODE = `function reverseDoublyLinkedList(head) {
+export const CHALLENGE_02_PROGRAM_CODE = `function deleteDuplicates(head) {
   let curr = head;
-  let newHead = null;
-  while (curr !== null) {
-    const temp = curr.prev;
-    curr.prev = curr.next;
-    curr.next = temp;
-    newHead = curr;
-    curr = curr.prev;
+  while (curr !== null && curr.next !== null) {
+    if (curr.val === curr.next.val) {
+      curr.next = curr.next.next;
+    } else {
+      curr = curr.next;
+    }
   }
-  return newHead;
+  return head;
 }`;
 
-export function solveChallenge03(values) {
+export function solveChallenge02(values) {
   if (!Array.isArray(values)) return null;
-  const nodes = values.map((v) => ({ val: v, prev: null, next: null }));
-  for (let i = 0; i < nodes.length; i++) {
-    if (i > 0) nodes[i].prev = nodes[i - 1];
-    if (i < nodes.length - 1) nodes[i].next = nodes[i + 1];
-  }
-  let curr = nodes[0] || null;
-  let newHead = null;
-  while (curr !== null) {
-    const temp = curr.prev;
-    curr.prev = curr.next;
-    curr.next = temp;
-    newHead = curr;
-    curr = curr.prev;
-  }
   const result = [];
-  for (let p = newHead; p !== null; p = p.next) {
-    result.push(p.val);
+  for (const v of values) {
+    if (result.length === 0 || result[result.length - 1] !== v) {
+      result.push(v);
+    }
   }
   return result;
 }
 
-export const CHALLENGE_04_PROGRAM_CODE = `function reverseInGroups(head, m) {
-  let curr = head;
-  let newHead = null;
-  let prevGroupTail = null;
-  while (curr !== null) {
-    const groupHead = curr;
-    let prev = null;
-    let count = 0;
-    while (curr !== null && count < m) {
-      const next = curr.next;
-      curr.next = prev;
-      prev = curr;
-      curr = next;
-      count++;
+export const CHALLENGE_03_PROGRAM_CODE = `function detectCycle(head) {
+  let slow = head;
+  let fast = head;
+  while (fast !== null && fast.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) {
+      let ptr = head;
+      let idx = 0;
+      while (ptr !== slow) {
+        ptr = ptr.next;
+        slow = slow.next;
+        idx++;
+      }
+      return idx;
     }
-    if (!newHead) newHead = prev;
-    if (prevGroupTail) prevGroupTail.next = prev;
-    prevGroupTail = groupHead;
   }
-  return newHead;
+  return -1;
 }`;
 
-export function solveChallenge04(values, m) {
-  if (!Array.isArray(values) || typeof m !== 'number' || m <= 0) return null;
-  const nodes = values.map((v) => ({ val: v, next: null }));
-  for (let i = 0; i < nodes.length - 1; i++) {
-    nodes[i].next = nodes[i + 1];
-  }
-  let curr = nodes[0] || null;
-  let newHead = null;
-  let prevGroupTail = null;
-  while (curr !== null) {
-    const groupHead = curr;
-    let prev = null;
-    let count = 0;
-    while (curr !== null && count < m) {
-      const next = curr.next;
-      curr.next = prev;
-      prev = curr;
-      curr = next;
-      count++;
-    }
-    if (!newHead) newHead = prev;
-    if (prevGroupTail) prevGroupTail.next = prev;
-    prevGroupTail = groupHead;
-  }
-  const result = [];
-  for (let p = newHead; p !== null; p = p.next) {
-    result.push(p.val);
-  }
-  return result;
+export function solveChallenge03(values, pos) {
+  if (!Array.isArray(values) || values.length === 0) return -1;
+  if (typeof pos !== 'number' || pos < 0 || pos >= values.length) return -1;
+  return pos;
+}
+
+export const CHALLENGE_04_PROGRAM_CODE = `function isNumber(s) {
+  return /^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(s);
+}`;
+
+export function solveChallenge04(s) {
+  if (typeof s !== 'string') return null;
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s);
 }
 
 export const ROW_1_PROGRAM_CODE = `function countValidGroups(tiles, d, m) {
@@ -320,6 +275,33 @@ export function solveRow4(initial, ops) {
   return out;
 }
 
+export const CHALLENGE_05_PROGRAM_CODE = `class MyCalendar {
+  constructor() {
+    this.events = [];
+  }
+  book(startTime, endTime) {
+    for (const [s, e] of this.events) {
+      if (startTime < e && endTime > s) {
+        return false;
+      }
+    }
+    this.events.push([startTime, endTime]);
+    return true;
+  }
+}`;
+
+export function solveChallenge05(bookings) {
+  if (!Array.isArray(bookings)) return null;
+  const events = [];
+  return bookings.map(([startTime, endTime]) => {
+    for (const [s, e] of events) {
+      if (startTime < e && endTime > s) return false;
+    }
+    events.push([startTime, endTime]);
+    return true;
+  });
+}
+
 export const ROW_5_PROGRAM_CODE = `function convertBSTToGreaterTree(root) {
   let runningSum = 0;
   function reverseInorder(node) {
@@ -409,39 +391,31 @@ export function solveRow6(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
   return area1 + area2 - overlapW * overlapH;
 }
 
-export const CHALLENGE_07_PROGRAM_CODE = `function mostFriends(requests) {
-  const counts = new Map();
-  for (const [requesterId, accepterId] of requests) {
-    counts.set(requesterId, (counts.get(requesterId) || 0) + 1);
-    counts.set(accepterId, (counts.get(accepterId) || 0) + 1);
-  }
-  let bestId = null;
-  let bestNum = -1;
-  for (const [id, num] of counts.entries()) {
-    if (num > bestNum) {
-      bestNum = num;
-      bestId = id;
+export const CHALLENGE_07_PROGRAM_CODE = `function stringHash(s, k) {
+  let result = '';
+  for (let i = 0; i < s.length; i += k) {
+    let sum = 0;
+    for (let j = i; j < i + k; j++) {
+      sum += s.charCodeAt(j) - 97;
     }
+    result += String.fromCharCode((sum % 26) + 97);
   }
-  return { id: bestId, num: bestNum };
+  return result;
 }`;
 
-export function solveChallenge07(requests) {
-  if (!Array.isArray(requests) || requests.length === 0) return null;
-  const counts = new Map();
-  for (const [requesterId, accepterId] of requests) {
-    counts.set(requesterId, (counts.get(requesterId) || 0) + 1);
-    counts.set(accepterId, (counts.get(accepterId) || 0) + 1);
+export function solveChallenge07(s, k) {
+  if (typeof s !== 'string' || typeof k !== 'number' || k <= 0 || s.length % k !== 0) {
+    return null;
   }
-  let bestId = null;
-  let bestNum = -1;
-  for (const [id, num] of counts.entries()) {
-    if (num > bestNum) {
-      bestNum = num;
-      bestId = id;
+  let result = '';
+  for (let i = 0; i < s.length; i += k) {
+    let sum = 0;
+    for (let j = i; j < i + k; j++) {
+      sum += s.charCodeAt(j) - 97;
     }
+    result += String.fromCharCode((sum % 26) + 97);
   }
-  return { id: bestId, num: bestNum };
+  return result;
 }
 
 export const ROW_7_PROGRAM_CODE = `function minimumDeletions(word, k) {
@@ -481,31 +455,13 @@ export function solveRow7(word, k) {
   return minDel === Infinity ? 0 : minDel;
 }
 
-export const CHALLENGE_08_PROGRAM_CODE = `function countPermutations(complexity) {
-  const MOD = 1000000007n;
-  const n = complexity.length;
-  for (let i = 1; i < n; i++) {
-    if (complexity[i] <= complexity[0]) return 0;
-  }
-  let ans = 1n;
-  for (let i = 2; i < n; i++) {
-    ans = (ans * BigInt(i)) % MOD;
-  }
-  return Number(ans);
+export const CHALLENGE_08_PROGRAM_CODE = `function bulbSwitch(n) {
+  return Math.floor(Math.sqrt(n));
 }`;
 
-export function solveChallenge08(complexity) {
-  if (!Array.isArray(complexity) || complexity.length === 0) return null;
-  const MOD = 1000000007n;
-  const n = complexity.length;
-  for (let i = 1; i < n; i++) {
-    if (complexity[i] <= complexity[0]) return 0;
-  }
-  let ans = 1n;
-  for (let i = 2; i < n; i++) {
-    ans = (ans * BigInt(i)) % MOD;
-  }
-  return Number(ans);
+export function solveChallenge08(n) {
+  if (typeof n !== 'number' || n < 0) return null;
+  return Math.floor(Math.sqrt(n));
 }
 
 export const ROW_8_PROGRAM_CODE = `function sumDistance(nums, s, d) {
@@ -677,12 +633,13 @@ export function solveRow10(s, p) {
 
 export function buildChallenges() {
   const input = {
-    heights: [3, 2, 1, 3],
+    s: 'middle-Outz',
+    k: 2,
   };
 
   // Validate and compute the actual output from the supplied program
-  const computedOutput = solveChallenge01(input.heights);
-  const wrongOutput = computedOutput !== null ? computedOutput + 1 : null;
+  const computedOutput = solveChallenge01(input.s, input.k);
+  const wrongOutput = computedOutput !== null ? 'okffng-Qwwb' : null;
 
   // Randomly assign correct output to left or right panel
   const correctSide = Math.random() < 0.5 ? 'left' : 'right';
@@ -690,17 +647,23 @@ export function buildChallenges() {
   const row1 = {
     rowNumber: 1,
     unlocked: true,
-    title: 'CHALLENGE 01 // THE HIGHEST GLASS PANELS',
+    title: 'CHALLENGE 01 // THE ENCRYPTED GLASS CODE',
     difficulty: 'Easy',
-    topic: 'Arrays',
-    question: `You are standing at the starting point of the Glass Bridge, where multiple glass panels are arranged at different heights.
+    topic: 'Strings · Character Manipulation',
+    question: `You have reached the fourth stage of the Glass Bridge, where the next safe path is protected by an encrypted message.
 
-To reach the next stage, you must identify the tallest glass panels on the bridge. Only panels having the maximum height can activate the next checkpoint.
+To unlock the bridge, you must decrypt the message using a special alphabet rotation system.
 
-Your task is to count how many glass panels have the maximum height.`,
-    inputDisplay: `heights = [3, 2, 1, 3]`,
+Each alphabet letter is shifted forward by k positions to generate the encrypted message. If a letter moves beyond z, it continues again from a.
+
+- Uppercase letters must remain uppercase.
+- Lowercase letters must remain lowercase.
+- Numbers, symbols and special characters must remain unchanged.
+
+Your task is to encrypt the given message and reveal the correct code to unlock the next glass panel.`,
+    inputDisplay: `s = "middle-Outz"\nk = 2`,
     programCode: CHALLENGE_01_PROGRAM_CODE,
-    sampleTestCase: `Input: heights = [3, 2, 1, 3]\nExpected Output: ${computedOutput}`,
+    sampleTestCase: `Input: s = "middle-Outz", k = 2\nExpected Output: ${computedOutput}`,
     computedOutput,
     wrongOutput,
     correctSide,
@@ -710,143 +673,127 @@ Your task is to count how many glass panels have the maximum height.`,
 
   // Row 2 challenge (unlocked after completing Row 1)
   const row2Input = {
-    matrix: [
-      [11, 2, 4],
-      [4, 5, 6],
-      [10, 8, -12],
-    ],
+    values: [1, 1, 2, 3, 3],
   };
-  const row2ComputedOutput = solveChallenge02(row2Input.matrix);
-  const row2WrongOutput = row2ComputedOutput !== null ? row2ComputedOutput + 2 : null;
+  const row2ComputedArr = solveChallenge02(row2Input.values);
+  const row2ComputedStr = row2ComputedArr !== null ? JSON.stringify(row2ComputedArr) : null;
+  const row2WrongStr = row2ComputedArr !== null ? '[1,1,2,3]' : null;
   const row2CorrectSide = Math.random() < 0.5 ? 'left' : 'right';
 
   const row2 = {
     rowNumber: 2,
     unlocked: false,
-    title: 'CHALLENGE 02 // THE DIAGONAL GLASS BRIDGE',
+    title: 'CHALLENGE 02 // THE DUPLICATE GLASS CODES',
     difficulty: 'Easy',
-    topic: '2D Arrays · Matrix',
-    question: `You have reached a special section of the Glass Bridge containing a square grid of glass panels.
+    topic: 'Linked List',
+    question: `You have reached the fifth stage of the Glass Bridge, where each glass panel contains a numerical code arranged in sorted order.
 
-The bridge has two diagonal paths:
+Some panels contain duplicate codes, which may confuse the bridge's security system.
 
-- Primary Diagonal: Panels arranged from the top-left corner to the bottom-right corner.
-- Secondary Diagonal: Panels arranged from the top-right corner to the bottom-left corner.
+Your task is to remove all duplicate codes so that each value appears only once, while maintaining the sorted order of the remaining panels.
 
-Each glass panel contains a numerical energy value.
-
-To unlock the next stage, calculate the sum of both diagonal paths and find the absolute difference between their sums.`,
-    inputDisplay: `matrix = [\n  [11, 2, 4],\n  [4, 5, 6],\n  [10, 8, -12]\n]`,
+Return the updated linked list to unlock the next stage.`,
+    inputDisplay: `head = [1, 1, 2, 3, 3]`,
     programCode: CHALLENGE_02_PROGRAM_CODE,
-    sampleTestCase: `Input: matrix = [[11, 2, 4], [4, 5, 6], [10, 8, -12]]\nExpected Output: ${row2ComputedOutput}`,
-    computedOutput: row2ComputedOutput,
-    wrongOutput: row2WrongOutput,
+    sampleTestCase: `Input: head = [1, 1, 2, 3, 3]\nExpected Output: ${row2ComputedStr}`,
+    computedOutput: row2ComputedStr,
+    wrongOutput: row2WrongStr,
     correctSide: row2CorrectSide,
-    leftLabel: row2ComputedOutput !== null ? String(row2CorrectSide === 'left' ? row2ComputedOutput : row2WrongOutput) : '?',
-    rightLabel: row2ComputedOutput !== null ? String(row2CorrectSide === 'right' ? row2ComputedOutput : row2WrongOutput) : '?',
+    leftLabel: row2ComputedStr !== null ? (row2CorrectSide === 'left' ? row2ComputedStr : row2WrongStr) : '?',
+    rightLabel: row2ComputedStr !== null ? (row2CorrectSide === 'right' ? row2ComputedStr : row2WrongStr) : '?',
   };
 
   // Row 3 challenge (unlocked after completing Row 2)
   const row3Input = {
-    values: [1, 2, 3, 4, 5],
+    values: [3, 2, 0, -4],
+    pos: 1,
   };
-  const row3ComputedArr = solveChallenge03(row3Input.values);
-  const row3ComputedStr = row3ComputedArr !== null ? JSON.stringify(row3ComputedArr) : null;
-  const row3WrongStr = row3ComputedArr !== null ? '[5,3,4,2,1]' : null;
+  const row3ComputedOutput = solveChallenge03(row3Input.values, row3Input.pos);
+  const row3WrongOutput = row3ComputedOutput !== null ? row3ComputedOutput + 1 : null;
   const row3CorrectSide = Math.random() < 0.5 ? 'left' : 'right';
 
   const row3 = {
     rowNumber: 3,
     unlocked: false,
-    title: 'CHALLENGE 03 // REVERSE THE GLASS BRIDGE',
-    difficulty: 'Easy',
-    topic: 'Doubly Linked List',
-    question: `You have reached the sixth stage of the Glass Bridge, where a sequence of glass panels is connected in both forward and backward directions.
+    title: 'CHALLENGE 03 // FIND THE CYCLE ENTRANCE',
+    question: `You are crossing a Glass Bridge consisting of N connected panels. Each panel points to the next panel.
 
-However, the bridge's direction has been reversed by its security system.
+Due to a system error, the last panel may point back to an earlier panel or even to itself, creating a cycle in the bridge.
 
-To unlock the next stage, you must reverse the entire sequence of glass panels by swapping the forward (next) and backward (prev) connections of every node.
+Your task is to identify the 0-based index of the panel where the cycle begins.
 
-Your task is to reverse the doubly linked list in-place and return the new head of the bridge.`,
-    inputDisplay: `head = [1, 2, 3, 4, 5]`,
+- If a cycle exists, return its starting index.
+- If no cycle exists, return -1.`,
+    inputDisplay: `head = [3, 2, 0, -4]\npos = 1`,
     programCode: CHALLENGE_03_PROGRAM_CODE,
-    sampleTestCase: `Input: head = [1, 2, 3, 4, 5]\nExpected Output: ${row3ComputedStr}`,
-    computedOutput: row3ComputedStr,
-    wrongOutput: row3WrongStr,
+    sampleTestCase: `Input: head = [3, 2, 0, -4], pos = 1\nExpected Output: ${row3ComputedOutput}`,
+    computedOutput: row3ComputedOutput,
+    wrongOutput: row3WrongOutput,
     correctSide: row3CorrectSide,
-    leftLabel: row3ComputedStr !== null ? (row3CorrectSide === 'left' ? row3ComputedStr : row3WrongStr) : '?',
-    rightLabel: row3ComputedStr !== null ? (row3CorrectSide === 'right' ? row3ComputedStr : row3WrongStr) : '?',
+    leftLabel: row3ComputedOutput !== null ? String(row3CorrectSide === 'left' ? row3ComputedOutput : row3WrongOutput) : '?',
+    rightLabel: row3ComputedOutput !== null ? String(row3CorrectSide === 'right' ? row3ComputedOutput : row3WrongOutput) : '?',
   };
 
   // Row 4 challenge (unlocked after completing Row 3)
-  const row4Input = {
-    values: [1, 2, 3, 4, 5, 6],
-    m: 2,
-  };
-  const row4ComputedArr = solveChallenge04(row4Input.values, row4Input.m);
-  const row4ComputedStr = row4ComputedArr !== null ? JSON.stringify(row4ComputedArr) : null;
-  const row4WrongStr = row4ComputedArr !== null ? '[2,1,3,4,6,5]' : null;
+  const row4Input = { s: '2e10' };
+  const row4ComputedOutput = solveChallenge04(row4Input.s);
+  const row4WrongOutput = row4ComputedOutput !== null ? !row4ComputedOutput : null;
   const row4CorrectSide = Math.random() < 0.5 ? 'left' : 'right';
 
   const row4 = {
     rowNumber: 4,
     unlocked: false,
-    title: 'CHALLENGE 04 // THE GROUP REVERSAL BRIDGE',
-    difficulty: 'Medium',
-    topic: 'Linked List · Pointer Manipulation',
-    question: `You have reached the seventh stage of the Glass Bridge, where the glass panels are divided into groups of equal size M.
+    title: 'CHALLENGE 04 // THE VALID GLASS BRIDGE CODE',
+    question: `A participant must enter a numeric access code to unlock the Glass Bridge.
 
-To unlock the next checkpoint, you must reverse the order of glass panels within each group.
+The code is valid only if it follows the required number format. It may contain:
 
-Follow these rules:
+- An optional + or - sign.
+- Digits.
+- An optional decimal point.
+- An optional exponent (e or E) followed by an integer.
 
-- Divide the bridge into groups of M consecutive glass panels, starting from the first panel.
-- Reverse the order of panels within each group.
-- Maintain the original order of the groups.
-- The number of panels is guaranteed to be divisible by M.
-
-Your task is to return the updated linked list after reversing every group.`,
-    inputDisplay: `head = [1, 2, 3, 4, 5, 6]\nM = 2`,
+Return true if the complete string is a valid number; otherwise, return false.`,
+    inputDisplay: `s = "2e10"`,
     programCode: CHALLENGE_04_PROGRAM_CODE,
-    sampleTestCase: `Input: head = [1, 2, 3, 4, 5, 6], M = 2\nExpected Output: ${row4ComputedStr}`,
-    computedOutput: row4ComputedStr,
-    wrongOutput: row4WrongStr,
+    sampleTestCase: `Input: s = "2e10"\nExpected Output: ${row4ComputedOutput}`,
+    computedOutput: row4ComputedOutput,
+    wrongOutput: row4WrongOutput,
     correctSide: row4CorrectSide,
-    leftLabel: row4ComputedStr !== null ? (row4CorrectSide === 'left' ? row4ComputedStr : row4WrongStr) : '?',
-    rightLabel: row4ComputedStr !== null ? (row4CorrectSide === 'right' ? row4ComputedStr : row4WrongStr) : '?',
+    leftLabel: row4ComputedOutput !== null ? String(row4CorrectSide === 'left' ? row4ComputedOutput : row4WrongOutput) : '?',
+    rightLabel: row4ComputedOutput !== null ? String(row4CorrectSide === 'right' ? row4ComputedOutput : row4WrongOutput) : '?',
   };
 
   // Row 5 challenge (unlocked after completing Row 4)
-  const row5Input = [4, 2, 6, 1, 3, 5, 7];
-  const row5ComputedArr = solveRow5(row5Input);
+  const row5Input = { bookings: [[10, 20], [15, 25], [20, 30]] };
+  const row5ComputedArr = solveChallenge05(row5Input.bookings);
   const row5ComputedStr = row5ComputedArr !== null ? JSON.stringify(row5ComputedArr) : null;
-  const row5WrongStr = row5ComputedArr !== null ? '[22,26,13,28,25,18,7]' : null;
+  const row5WrongStr = row5ComputedArr !== null ? '[true,false,false]' : null;
   const row5CorrectSide = Math.random() < 0.5 ? 'left' : 'right';
 
   const row5 = {
     rowNumber: 5,
     unlocked: false,
-    title: 'CHALLENGE 05 // THE GREATER GLASS BRIDGE',
+    title: 'CHALLENGE 05 // THE SAFE GLASS BRIDGE RESERVATIONS',
     difficulty: 'Medium Level',
-    topic: 'Tree – BST',
-    question: `You are given a Binary Search Tree (BST) representing a Glass Bridge network.
+    topic: 'Intervals – Scheduling',
+    question: `You are managing reservations for a Glass Bridge adventure.
 
-Each node contains a unique value representing the energy level of a glass panel.
+Each reservation occupies a time interval [startTime, endTime).
 
-Due to a system upgrade, every panel's value must be replaced with:
+A new reservation can be accepted only if it does not overlap with any existing reservation.
 
-Its original value + the sum of all original values greater than it in the BST.
+Two reservations are considered overlapping if they share at least one moment.
 
-Convert the given BST into a Greater Tree and return its root.
+Your task is to implement the MyCalendar class:
 
-Remember:
+- MyCalendar() – Initializes the reservation system.
+- book(startTime, endTime) – Returns true if the reservation can be accepted without overlapping another reservation. Otherwise, returns false and rejects it.
 
-- The left subtree contains smaller values.
-- The right subtree contains greater values.
-- Every node must use the original values when calculating its new value.`,
-    inputDisplay: `root = [4, 2, 6, 1, 3, 5, 7]`,
-    programCode: ROW_5_PROGRAM_CODE,
-    sampleTestCase: `Input: root = [4, 2, 6, 1, 3, 5, 7]\nExpected Output: ${row5ComputedStr}`,
+Important: If one reservation ends exactly when another begins, both are allowed.`,
+    inputDisplay: `bookings = [[10, 20], [15, 25], [20, 30]]`,
+    programCode: CHALLENGE_05_PROGRAM_CODE,
+    sampleTestCase: `Input: [[10, 20], [15, 25], [20, 30]]\nExpected Output: ${row5ComputedStr}`,
     computedOutput: row5ComputedStr,
     wrongOutput: row5WrongStr,
     correctSide: row5CorrectSide,
@@ -890,70 +837,66 @@ Return an array containing the heads of all K sections.`,
   };
 
   // Row 7 challenge (unlocked after completing Row 6)
-  const row7Input = {
-    requests: [
-      [1, 2],
-      [1, 3],
-      [2, 3],
-      [3, 4],
-    ],
-  };
-  const row7ComputedObj = solveChallenge07(row7Input.requests);
-  const row7ComputedStr = row7ComputedObj !== null ? `{id:${row7ComputedObj.id},num:${row7ComputedObj.num}}` : null;
-  const row7WrongStr = row7ComputedObj !== null ? '{id:1,num:2}' : null;
+  const row7Input = { s: 'abcd', k: 2 };
+  const row7ComputedOutput = solveChallenge07(row7Input.s, row7Input.k);
+  const row7WrongOutput = row7ComputedOutput !== null ? 'cf' : null;
   const row7CorrectSide = Math.random() < 0.5 ? 'left' : 'right';
 
   const row7 = {
     rowNumber: 7,
     unlocked: false,
-    title: 'CHALLENGE 07 // THE MOST CONNECTED GLASS BRIDGE',
-    question: `Each participant on the Glass Bridge can become friends with other participants when their requests are accepted.
+    title: 'CHALLENGE 07 // THE GLASS BRIDGE HASH CODE',
+    question: `To unlock the next section of the Glass Bridge, participants must generate a secret hash code.
 
-The RequestAccepted table stores the sender ID (requester_id) and receiver ID (accepter_id) of every accepted friendship.
+You are given a lowercase string s of length n and an integer k, where n is divisible by k.
 
-Find the participant who has the highest number of friends and display:
+Divide the string into consecutive substrings of length k. For each substring:
 
-- id – Participant ID.
-- num – Total number of friends.
+1. Convert every character into its alphabet index (a = 0, b = 1, ..., z = 25).
+2. Calculate the sum of these values.
+3. Find the remainder when the sum is divided by 26.
+4. Convert the remainder back into a lowercase character.
+5. Append that character to the result.
 
-Remember: Friendship is mutual, so both participants must be counted.`,
-    inputDisplay: `RequestAccepted =\n[[1, 2], [1, 3], [2, 3], [3, 4]]`,
+Return the final hash string to unlock the bridge.`,
+    inputDisplay: `s = "abcd"\nk = 2`,
     programCode: CHALLENGE_07_PROGRAM_CODE,
-    sampleTestCase: `Input: [[1, 2], [1, 3], [2, 3], [3, 4]]\nExpected Output: ${row7ComputedStr}`,
-    computedOutput: row7ComputedStr,
-    wrongOutput: row7WrongStr,
+    sampleTestCase: `Input: s = "abcd", k = 2\nExpected Output: "${row7ComputedOutput}"`,
+    computedOutput: row7ComputedOutput,
+    wrongOutput: row7WrongOutput,
     correctSide: row7CorrectSide,
-    leftLabel: row7ComputedStr !== null ? (row7CorrectSide === 'left' ? row7ComputedStr : row7WrongStr) : '?',
-    rightLabel: row7ComputedStr !== null ? (row7CorrectSide === 'right' ? row7ComputedStr : row7WrongStr) : '?',
+    leftLabel: row7ComputedOutput !== null ? (row7CorrectSide === 'left' ? row7ComputedOutput : row7WrongOutput) : '?',
+    rightLabel: row7ComputedOutput !== null ? (row7CorrectSide === 'right' ? row7ComputedOutput : row7WrongOutput) : '?',
   };
 
   // Row 8 challenge (unlocked after completing Row 7)
-  const row8Input = { complexity: [1, 2, 3] };
-  const row8ComputedOutput = solveChallenge08(row8Input.complexity);
-  const row8WrongOutput = row8ComputedOutput !== null ? row8ComputedOutput + 2 : null;
+  const row8Input = { n: 10 };
+  const row8ComputedOutput = solveChallenge08(row8Input.n);
+  const row8WrongOutput = row8ComputedOutput !== null ? row8ComputedOutput + 1 : null;
   const row8CorrectSide = Math.random() < 0.5 ? 'left' : 'right';
 
   const row8 = {
     rowNumber: 8,
     unlocked: false,
-    title: 'CHALLENGE 08 // THE ROOT PASSWORD OF THE GLASS BRIDGE',
-    question: `Inside the Glass Bridge control room, there are n locked computers numbered from 0 to n-1.
+    title: 'CHALLENGE 08 // THE TOGGLE GLASS BULBS',
+    question: `There are n bulbs on the Glass Bridge, initially switched OFF.
 
-Each computer has a password with a given complexity value.
+The following operations are performed:
 
-The password of computer 0 is already decrypted and acts as the root password.
+1. In round 1, turn ON every bulb.
+2. In round 2, toggle every second bulb.
+3. In round 3, toggle every third bulb.
+4. Continue this process until round n, toggling every i-th bulb in round i.
 
-To unlock another computer i, you must use an already unlocked computer j satisfying:
+A toggle means:
 
-- j < i
-- complexity[j] < complexity[i]
+- If the bulb is OFF, turn it ON.
+- If the bulb is ON, turn it OFF.
 
-Find the total number of valid permutations in which all computers can be unlocked, starting with computer 0.
-
-Return the answer modulo 10^9+7.`,
-    inputDisplay: `complexity = [1, 2, 3]`,
+Find the number of bulbs that remain ON after all n rounds.`,
+    inputDisplay: `n = 10`,
     programCode: CHALLENGE_08_PROGRAM_CODE,
-    sampleTestCase: `Input: complexity = [1, 2, 3]\nExpected Output: ${row8ComputedOutput}`,
+    sampleTestCase: `Input: n = 10\nExpected Output: ${row8ComputedOutput}`,
     computedOutput: row8ComputedOutput,
     wrongOutput: row8WrongOutput,
     correctSide: row8CorrectSide,

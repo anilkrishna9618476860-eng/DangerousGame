@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, Heart, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Heart } from 'lucide-react';
 import GlassBridge3D from './components/GlassBridge3D';
 import Navbar from './components/Navbar';
 import HowToPlayPage from './components/HowToPlayPage';
@@ -10,13 +10,17 @@ import ExitWarningModal from './components/ExitWarningModal';
 import GameFeedbackModal from './components/GameFeedbackModal';
 import CodingChallengePanel from './components/CodingChallengePanel';
 import GoogleFormGate from './components/GoogleFormGate';
-import StartingRegistrationPage from './components/StartingRegistrationPage';
 import { buildChallenges, TOTAL_BRIDGE_ROWS } from './data/challenges';
 import { soundEngine } from './utils/sound';
 
 const TOTAL_ROWS = TOTAL_BRIDGE_ROWS;
-const INITIAL_LIVES = 1;
-const INITIAL_TIME_SECONDS = 45 * 60;
+const INITIAL_LIVES = 3;
+const INITIAL_TIME_SECONDS = 30 * 60;
+const PARTICIPANT_FORM_URL =
+  'https://docs.google.com/forms/d/1LDK1Zk-lkYK4_gMmjLO80-BAJWJhJWXHp-vHGA_q_vw/viewform';
+const WINNER_FORM_URL =
+  'https://docs.google.com/forms/d/1okD_BVX2hKS7h95fd38eoHkYrsBmFrZ3ofFuZMI7nvk/viewform';
+const VERIFIED_STORAGE_KEY = 'glass_bridge_verified_email';
 
 function formatTimer(totalSeconds) {
   const safe = Math.max(0, totalSeconds);
@@ -26,8 +30,14 @@ function formatTimer(totalSeconds) {
 }
 
 export default function App() {
-  const [hasRegisteredParticipant, setHasRegisteredParticipant] = useState(false);
-  const [hasSubmittedWinnerForm, setHasSubmittedWinnerForm] = useState(false);
+  const [isRegistered, setIsRegistered] = useState(() => {
+    try {
+      return Boolean(sessionStorage.getItem(VERIFIED_STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  });
+  const [winnerFormSubmitted, setWinnerFormSubmitted] = useState(false);
   const [activePage, setActivePage] = useState('home'); // 'home' | 'how-to-play' | 'about' | 'game'
   const [isMuted, setIsMuted] = useState(false);
 
@@ -46,7 +56,6 @@ export default function App() {
   const [gameOverReason, setGameOverReason] = useState('lives'); // 'lives' | 'timeout' | 'exit'
   const [activeExitWarning, setActiveExitWarning] = useState(null); // null | 1 | 2
   const [feedbackDismissed, setFeedbackDismissed] = useState(false);
-  const [isEliminatedPermanently, setIsEliminatedPermanently] = useState(false);
   const gameTimersRef = useRef([]);
   const timeExpiredHandledRef = useRef(false);
   const exitCountRef = useRef(0);
@@ -87,6 +96,7 @@ export default function App() {
     setGameOverReason('lives');
     setActiveExitWarning(null);
     setFeedbackDismissed(false);
+    setWinnerFormSubmitted(false);
   }, [clearGameTimers]);
 
   const registerExitViolation = useCallback(
@@ -128,7 +138,6 @@ export default function App() {
         const tElim = setTimeout(() => {
           soundEngine.playElimination();
           soundEngine.stopSuspenseBGM();
-          setIsEliminatedPermanently(true);
           setGameOverReason('exit');
           setGameStatus('eliminated');
           setIsTransitioning(false);
@@ -140,14 +149,6 @@ export default function App() {
   );
 
   const handleNavigate = (page) => {
-    if (!hasRegisteredParticipant) {
-      setActivePage('home');
-      return;
-    }
-    if (isEliminatedPermanently || gameStatus === 'eliminated') {
-      setActivePage('game');
-      return;
-    }
     soundEngine.playClick();
     if (
       activePage === 'game' &&
@@ -167,14 +168,6 @@ export default function App() {
   };
 
   const handleStartGame = () => {
-    if (!hasRegisteredParticipant) {
-      setActivePage('home');
-      return;
-    }
-    if (isEliminatedPermanently || gameStatus === 'eliminated') {
-      setActivePage('game');
-      return;
-    }
     soundEngine.playClick();
     soundEngine.startSuspenseBGM();
     resetGame();
@@ -190,6 +183,7 @@ export default function App() {
         isFalling ||
         isTransitioning ||
         timeLeft <= 0 ||
+        lives <= 0 ||
         rowIdx !== currentRow ||
         brokenPanels[`${rowIdx}-${side}`]
       ) {
@@ -203,6 +197,8 @@ export default function App() {
 
       setIsTransitioning(true);
       const isSafe = activeChallenge.correctSide === side;
+      const prevPlayerRow = playerRow;
+      const prevPlayerSide = playerSide;
 
       setPlayerRow(rowIdx);
       setPlayerSide(side);
@@ -238,17 +234,28 @@ export default function App() {
         soundEngine.playGlassBreak();
         setBrokenPanels((prev) => ({ ...prev, [`${rowIdx}-${side}`]: true }));
         setIsFalling(true);
-        setLives(0);
-        setIsEliminatedPermanently(true);
 
-        const tElim = setTimeout(() => {
-          soundEngine.playElimination();
-          soundEngine.stopSuspenseBGM();
-          setGameOverReason('lives');
-          setGameStatus('eliminated');
-          setIsTransitioning(false);
-        }, 1050);
-        gameTimersRef.current.push(tElim);
+        const nextLives = Math.max(0, lives - 1);
+        setLives(nextLives);
+
+        if (nextLives > 0) {
+          const tRecover = setTimeout(() => {
+            setIsFalling(false);
+            setPlayerRow(prevPlayerRow);
+            setPlayerSide(prevPlayerSide);
+            setIsTransitioning(false);
+          }, 1050);
+          gameTimersRef.current.push(tRecover);
+        } else {
+          const tElim = setTimeout(() => {
+            soundEngine.playElimination();
+            soundEngine.stopSuspenseBGM();
+            setGameOverReason('lives');
+            setGameStatus('eliminated');
+            setIsTransitioning(false);
+          }, 1050);
+          gameTimersRef.current.push(tElim);
+        }
       }
     },
     [
@@ -261,6 +268,9 @@ export default function App() {
       currentRow,
       brokenPanels,
       challenges,
+      playerRow,
+      playerSide,
+      lives,
     ]
   );
 
@@ -304,7 +314,7 @@ export default function App() {
     window.addEventListener('focus', onWindowFocus);
     window.addEventListener('beforeunload', onBeforeUnload);
 
-  return () => {
+    return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('blur', onWindowBlur);
       window.removeEventListener('focus', onWindowFocus);
@@ -312,16 +322,18 @@ export default function App() {
     };
   }, [activePage, gameStatus, playerRow, registerExitViolation]);
 
-  // 45-minute countdown timer while actively playing
+  // 30-minute continuous countdown timer while actively playing
+  const hasReachedFinish = playerRow >= TOTAL_ROWS;
+  const isOutOfLives = lives <= 0;
   useEffect(() => {
-    if (activePage !== 'game' || gameStatus !== 'playing' || playerRow >= TOTAL_ROWS) {
+    if (activePage !== 'game' || gameStatus !== 'playing' || hasReachedFinish || isOutOfLives) {
       return;
     }
     const intervalId = setInterval(() => {
       setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
-  return () => clearInterval(intervalId);
-  }, [activePage, gameStatus, playerRow]);
+    return () => clearInterval(intervalId);
+  }, [activePage, gameStatus, hasReachedFinish, isOutOfLives]);
 
   // Trigger glass break, realistic fall, and TIME'S UP! Game Over when timer reaches 00:00
   useEffect(() => {
@@ -346,7 +358,6 @@ export default function App() {
     const tTimeout = setTimeout(() => {
       soundEngine.playElimination();
       soundEngine.stopSuspenseBGM();
-      setIsEliminatedPermanently(true);
       setGameOverReason('timeout');
       setGameStatus('eliminated');
       setIsTransitioning(false);
@@ -374,7 +385,7 @@ export default function App() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-  return () => window.removeEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     activePage,
     gameStatus,
@@ -385,16 +396,6 @@ export default function App() {
     currentRow,
     handleSelectPanel,
   ]);
-
-  if (!hasRegisteredParticipant) {
-    return (
-      <StartingRegistrationPage
-        onEnterGame={() => {
-          setHasRegisteredParticipant(true);
-        }}
-      />
-    );
-  }
 
   return (
     <div className="relative w-full min-h-screen bg-[#050208] text-white overflow-x-hidden select-none">
@@ -420,7 +421,23 @@ export default function App() {
       )}
 
       {/* Top Navigation */}
-      <Navbar
+      {!isRegistered ? (
+        <GoogleFormGate
+          formOnly
+          title="Participant Registration"
+          formUrl={PARTICIPANT_FORM_URL}
+          onConfirm={() => {
+            try {
+              sessionStorage.setItem(VERIFIED_STORAGE_KEY, 'submitted');
+            } catch {
+              // ignore storage errors
+            }
+            setIsRegistered(true);
+          }}
+        />
+      ) : (
+        <>
+          <Navbar
         activePage={activePage}
         onNavigate={handleNavigate}
         isMuted={isMuted}
@@ -479,7 +496,7 @@ export default function App() {
               onSelectPanel={handleSelectPanel}
             />
 
-            {/* Top HUD: bridge progress, 3 lives, 45:00 timer, restart */}
+            {/* Top HUD: bridge progress, 3 lives, 30:00 timer */}
             <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
               <div className="glass-panel rounded-full px-4 py-1.5 flex items-center gap-3 pointer-events-auto">
                 <span className="font-tech font-bold tracking-[0.2em] text-xs text-pink-300">
@@ -504,7 +521,7 @@ export default function App() {
                 >
                   {Array.from({ length: INITIAL_LIVES }, (_, idx) => {
                     const alive = idx < lives;
-                  return (
+                    return (
                       <Heart
                         key={idx}
                         className={`w-4 h-4 transition-all duration-300 ${
@@ -520,7 +537,7 @@ export default function App() {
                   </span>
                 </div>
 
-                {/* 45:00 Countdown Timer */}
+                {/* 30:00 Countdown Timer */}
                 <div
                   className={`glass-panel rounded-full px-3.5 py-1.5 flex items-center gap-2 border ${
                     timeLeft <= 60
@@ -534,16 +551,6 @@ export default function App() {
                     {formatTimer(timeLeft)}
                   </span>
                 </div>
-
-                {gameStatus === 'playing' && !isEliminatedPermanently && (
-                  <button
-                    onClick={handleStartGame}
-                    title="Restart Game"
-                    className="p-2 rounded-full glass-panel text-white/75 hover:text-pink-300 transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </button>
-                )}
               </div>
             </div>
 
@@ -614,9 +621,10 @@ export default function App() {
         />
       )}
 
-      {/* PARTICIPANT FEEDBACK POPUP AFTER ELIMINATION */}
+      {/* FRIENDLY GAME FEEDBACK POPUP (only on zero lives or timer expiry) */}
       {activePage === 'game' &&
         gameStatus === 'eliminated' &&
+        (gameOverReason === 'lives' || gameOverReason === 'timeout') &&
         !feedbackDismissed && (
           <GameFeedbackModal
             reason={gameOverReason}
@@ -626,23 +634,23 @@ export default function App() {
           />
         )}
 
-      {/* VICTORY FLOW: WINNER REGISTRATION FORM -> FINAL CONGRATULATIONS */}
-      {activePage === 'game' && gameStatus === 'victory' && !hasSubmittedWinnerForm && (
+      {/* VICTORY MODAL */}
+      {activePage === 'game' && gameStatus === 'victory' && !winnerFormSubmitted && (
         <GoogleFormGate
-          badge="WINNER REGISTRATION"
-          title="CLAIM YOUR VICTORY"
-          description="You conquered all 10 rows! Please complete and submit the winner registration form below to view your final congratulations."
-          formUrl="https://docs.google.com/forms/d/1okD_BVX2hKS7h95fd38eoHkYrsBmFrZ3ofFuZMI7nvk/viewform"
-          buttonText="CONTINUE TO CONGRATULATIONS"
-          onConfirm={() => {
-            soundEngine.playClick();
-            setHasSubmittedWinnerForm(true);
-          }}
+          isModal
+          badge="ALL 10 ROWS COMPLETED"
+          title="WINNER REGISTRATION"
+          subtitle="Submit the winner registration form below to claim your victory."
+          formUrl={WINNER_FORM_URL}
+          buttonLabel="I HAVE SUBMITTED THE FORM"
+          onConfirm={() => setWinnerFormSubmitted(true)}
         />
       )}
 
-      {activePage === 'game' && gameStatus === 'victory' && hasSubmittedWinnerForm && (
+      {activePage === 'game' && gameStatus === 'victory' && winnerFormSubmitted && (
         <VictoryModal />
+      )}
+        </>
       )}
     </div>
   );

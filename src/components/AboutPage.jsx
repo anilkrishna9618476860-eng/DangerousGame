@@ -16,18 +16,18 @@ export default function AboutPage({ onStartGame }) {
             <span className="w-5 h-5 border-[3px] border-pink-400 inline-block" />
           </div>
           <span className="font-display font-extrabold tracking-[0.35em] text-sm sm:text-base text-pink-300 neon-text-pink">
-            ACM PRESENTS
+            ACM-W PRESENTS
           </span>
         </div>
 
         {/* Heading */}
         <h1 className="font-display font-black text-3xl sm:text-5xl md:text-6xl tracking-wider text-white neon-text-pink mb-6">
-          ABOUT ACM
+          ABOUT ACM-W
         </h1>
 
         {/* Description */}
         <p className="text-white/85 text-base sm:text-xl leading-relaxed max-w-2xl mx-auto mb-10 font-light">
-          ACM PRESENTS an immersive Glass Bridge Challenge inspired by the thrilling survival game experience. Test your courage, challenge your instincts and prove that you can make it across.
+          ACM-W PRESENTS an immersive Glass Bridge Challenge inspired by the thrilling survival game experience. Test your courage, challenge your instincts and prove that you can make it across.
         </p>
 
         {/* Stats / Highlights */}

@@ -24,7 +24,7 @@ export default function GameOverModal({ rowReached, totalRows, reason = 'lives' 
             ? 'ELIMINATED! You left the game 3 times.'
             : isTimeout
               ? 'GAME OVER — TIME EXPIRED.'
-              : 'ELIMINATED — NO SECOND CHANCES.'}
+              : 'OUT OF LIVES. BETTER LUCK NEXT TIME.'}
         </p>
 
         <div className="inline-block px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-tech tracking-widest text-white/60">
